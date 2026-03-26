@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MyMindFlow | Clarity & Calm</title>
+    <style>
+        :root {
+            --bg: #0d1110; 
+            --card: rgba(28, 38, 34, 0.85);
+            --accent: #7cf3c1; 
+            --text: #e2e8f0;
+            --dim: #94a3b8;
+            --soft-glow: 0 0 20px rgba(124, 243, 193, 0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html {
+            width: 100%; height: 100%;
+            overflow: hidden; 
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'PingFang SC', 'Noto Sans SC', sans-serif;
+        }
+
+        .bg-gradient {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 20%, #162922 0%, #0d1110 80%);
+            z-index: -1;
+        }
+
+        .screen {
+            display: none; width: 100%; height: 100vh;
+            flex-direction: column; align-items: center; justify-content: center;
+            padding: 24px; opacity: 0; transition: opacity 0.5s ease;
+        }
+        .screen.active { display: flex; opacity: 1; }
+
+        .zhuangzi-quote-container {
+            margin-top: 2rem;
+            text-align: center;
+            max-width: 85%;
+        }
+        .zhuangzi-quote {
+            font-size: 1.35rem; 
+            color: var(--accent);
+            line-height: 1.6;
+            font-family: "KaiTi", "楷体", serif;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+        .zhuangzi-author {
+            font-size: 0.85rem;
+            color: var(--dim);
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        .glass-box {
+            background: var(--card);
+            border: 1px solid rgba(124, 243, 193, 0.1);
+            border-radius: 35px;
+            padding: 2.5rem;
+            width: 100%; max-width: 500px;
+            text-align: center;
+            box-shadow: var(--soft-glow);
+        }
+
+        .menu-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+            width: 100%; max-width: 550px;
+        }
+
+        .menu-item {
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 2rem 1rem; border-radius: 28px;
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .menu-item:hover { border-color: var(--accent); transform: scale(1.03); background: rgba(124, 243, 193, 0.05); }
+        .menu-item h3 { font-size: 1.4rem; margin-bottom: 6px; color: var(--accent); }
+
+        .main-btn {
+            background: var(--accent); color: #052e16;
+            border: none; padding: 16px 40px; border-radius: 50px;
+            font-size: 1.2rem; font-weight: 600; cursor: pointer;
+            margin-top: 15px; box-shadow: 0 4px 15px rgba(124, 243, 193, 0.3);
+        }
+
+        .breath-orb {
+            width: 110px; height: 110px;
+            background: radial-gradient(circle, var(--accent) 0%, transparent 75%);
+            border-radius: 50%; filter: blur(4px);
+            margin: 25px auto;
+            animation: breathe 8s infinite ease-in-out;
+        }
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(2.4); opacity: 0.8; }
+        }
+
+        .top-bar { position: absolute; top: 20px; right: 20px; z-index: 100; }
+        select {
+            background: rgba(255,255,255,0.08); color: white; border: 1px solid rgba(255,255,255,0.1);
+            padding: 8px 12px; border-radius: 12px; font-size: 0.9rem; outline: none;
+        }
+
+        #notesList { height: 180px; overflow-y: auto; scrollbar-width: none; margin-top: 15px; }
+        #notesList::-webkit-scrollbar { display: none; }
+        .note-item { 
+            background: rgba(0,0,0,0.15); padding: 14px; margin-bottom: 10px; 
+            border-radius: 15px; text-align: left; border-left: 4px solid var(--accent);
+            font-size: 0.95rem;
+        }
+        .note-meta { font-size: 0.75rem; color: var(--dim); margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .note-source { color: var(--accent); font-weight: bold; opacity: 0.8; }
+        
+        .flow-text { font-size: 1.4rem; line-height: 1.8; margin: 30px 0; min-height: 120px; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+<div class="bg-gradient"></div>
+<div class="top-bar">
+    <select id="langPicker" onchange="applyLang()">
+        <option value="en" selected>English</option>
+        <option value="zh">简体中文</option>
+        <option value="jp">日本語</option>
+        <option value="kr">한국어</option>
+        <option value="es">Español</option>
+    </select>
+</div>
+
+<section id="screen-entry" class="screen active">
+    <div class="glass-box">
+        <div style="font-size: 3.5rem; margin-bottom: 10px;">🌊</div>
+        <h1 style="font-size: 2.8rem; margin-bottom: 5px; letter-spacing: -1px;">MyMindFlow</h1>
+        <p id="t-entrySub" style="font-size: 1.1rem; color: var(--dim);">Let the flow lead you</p>
+        <input type="text" id="nameInput" style="width: 100%; margin: 2rem 0; padding: 18px; border-radius: 20px; border: 1px solid #333; background: #000; color: white; text-align: center; font-size: 1.3rem;" placeholder="...">
+        <button class="main-btn" onclick="saveName()" id="t-entryBtn">Start</button>
+    </div>
+</section>
+
+<section id="screen-home" class="screen">
+    <div style="margin-bottom: 3rem; text-align: center;">
+        <h1 style="font-size: 2.2rem; opacity: 0.9;">MyMindFlow</h1>
+        <div style="width: 40px; height: 3px; background: var(--accent); margin: 10px auto; border-radius: 2px;"></div>
+    </div>
+    
+    <div class="menu-grid">
+        <div class="menu-item" onclick="startFlow('mood')">
+            <h3 id="t-m1">Mood Reset</h3>
+            <p id="t-d1" style="color:var(--dim); font-size: 0.85rem;">5-Step Interaction</p>
+        </div>
+        <div class="menu-item" onclick="startFlow('silent')">
+            <h3 id="t-m2">Silent Flow</h3>
+            <p id="t-d2" style="color:var(--dim); font-size: 0.85rem;">Breath Pacing</p>
+        </div>
+        <div class="menu-item" onclick="startFlow('night')">
+            <h3 id="t-m3">Night Calm</h3>
+            <p id="t-d3" style="color:var(--dim); font-size: 0.85rem;">Sleep Ritual</p>
+        </div>
+        <div class="menu-item" onclick="showSpace()">
+            <h3 id="t-m4">My Space</h3>
+            <p id="t-d4" style="color:var(--dim); font-size: 0.85rem;">Journaling</p>
+        </div>
+    </div>
+
+    <div class="zhuangzi-quote-container">
+        <div class="zhuangzi-quote" id="t-quote">Unmoved by praise, unshaken by blame.</div>
+        <div class="zhuangzi-author" id="t-author">— Zhuangzi, 'Enjoyment in Untroubled Ease'</div>
+    </div>
+</section>
+
+<section id="screen-flow" class="screen">
+    <div class="glass-box" id="flow-container"></div>
+    <button onclick="goHome()" style="background:none; border:none; color:var(--dim); margin-top:30px; cursor:pointer; font-size: 1rem; letter-spacing: 1px;" id="t-back">← Back</button>
+</section>
+
+<section id="screen-space" class="screen">
+    <div class="glass-box">
+        <h2 id="t-sTitle" style="margin-bottom: 1rem; font-size: 1.6rem;">Thoughts Now</h2>
+        <p style="color: var(--accent); margin-bottom: 1.2rem; font-size: 1.1rem;"><span id="t-hello">Hello</span>, <span id="userName"></span> ✨</p>
+        <input type="text" id="noteInput" style="width: 100%; padding: 18px; border-radius: 18px; border: 1px solid #333; background: #000; color: white; margin-bottom: 12px; font-size: 1.1rem;">
+        <button class="main-btn" style="width: 100%;" onclick="saveNote('My Space')" id="t-save">Save</button>
+        <div id="notesList"></div>
+    </div>
+    <button onclick="goHome()" style="background:none; border:none; color:var(--dim); margin-top:20px; cursor:pointer; font-size: 1rem;" id="t-back2">← Back</button>
+</section>
+
+<script>
+const dict = {
+    en: {
+        entrySub: "Let the flow lead you", entryBtn: "Start", back: "← Back",
+        m1: "Mood Reset", m2: "Silent Flow", m3: "Night Calm", m4: "My Space",
+        d1: "5-Step Interaction", d2: "Breath Pacing", d3: "Sleep Ritual", d4: "Journaling",
+        quote: "Unmoved by praise, unshaken by blame.", author: "— Zhuangzi, 'Enjoyment in Untroubled Ease'",
+        sTitle: "Thoughts Now", save: "Save", hello: "Hello",
+        moodQ: "How are you feeling?", moods: ["Stressed", "Exhausted", "Empty"],
+        next: "Next", finish: "I feel better",
+        tips: {
+            stress: ["1. Close your eyes, clench your fists for 5s, then release.","2. Open your eyes. Find 3 'Blue' objects in the room.","3. Look at your palm lines like a mysterious map.","4. Imagine stress as ice melting in your hand.","5. Take a deep breath out. Blow the melted water away."],
+            tired: ["1. Rub your hands and place them over your eyes.","2. Tell yourself: 'It's okay to stop for a moment.'","3. Find the softest sound around you right now.","4. Imagine lying on a soft cloud, becoming weightless.","5. Tiredness is an invitation to rest. Accept it."],
+            empty: ["1. Touch your nose. Feel the sensation.","2. Pick a favorite color. Paint the whole room in your mind.","3. Imagine a flower slowly blooming in your head.","4. Emptiness is just 'blank space' for new ideas.","5. Smile at yourself for no reason at all."]
+        },
+        night: ["Mind racing? Let's clear it together.","1. Close your eyes. Wiggle your toes slightly.","2. Imagine your thoughts as messy papers on a desk.","3. Stack them neatly and put them in a drawer. *Click*.","4. Breathe. Light in, gravity out.","5. Darkness is the universe's embrace. Goodnight."],
+        breathTxt: "Meditative Breath", breathHint: "Watch the orb. Flow for 15s."
+    },
+    zh: {
+        entrySub: "让心流自然流淌", entryBtn: "开启之旅", back: "← 返回主页",
+        m1: "情绪重置", m2: "无声陪伴", m3: "深夜回稳", m4: "我的空间",
+        d1: "五步交互引导", d2: "呼吸调频", d3: "助眠引导互动", d4: "记录此刻",
+        quote: "举世誉之而不加劝，举世非之而不加沮", author: "—— 庄子《逍遥游》",
+        sTitle: "此刻的碎念", save: "记录下来", hello: "你好",
+        moodQ: "此刻，哪种感觉最贴近你？", moods: ["压力重重", "身心疲惫", "内心空虚"],
+        next: "继续", finish: "我感觉好多了",
+        tips: {
+            stress: ["1. 闭上眼，用力攥紧拳头 5 秒，然后瞬间松开。","2. 睁开眼，在房间里找 3 件『蓝色』的东西。","3. 仔细观察你手心的纹路，像是在看一张陌生的地图。","4. 想象压力是一块冰，正在你的掌心慢慢融化成水。","5. 现在，做一个深长的呼气，把刚才的冰水全部吹走。"],
+            tired: ["1. 轻轻放下手机，把手掌搓热，敷在眼睛上。","2. 感受掌心的温度，告诉自己：『辛苦了。』","3. 寻找周围一个最细微的声音，哪怕是风扇转动声。","4. 想象你正躺在软绵绵的云朵里，身体变得越来越轻。","5. 这种疲惫是休息的邀请函，请欣然接受它。"],
+            empty: ["1. 摸摸你的鼻尖，感受那里的触觉。","2. 随意想一个你最喜欢的颜色，给整个房间换个色调。","3. 想象脑海里有一朵花正在慢慢绽放。","4. 哪怕是空虚，也是一种『留白』。它是新可能性的开始。","5. 对自己微笑一下，即使现在没有什么特别的原因。"]
+        },
+        night: ["感觉大脑停不下来吗？让我们一起清空它。","1. 闭上眼，把注意力集中在脚趾上，轻轻动一动它们。","2. 想象你脑子里的思绪是散落在桌上的纸，一张张叠整齐。","3. 把这些叠好的纸放进抽屉里，『咔哒』一声关上。","4. 跟着感觉呼吸。吸气时想象光，呼气时想象重力。","5. 黑暗是宇宙的温柔，晚安，做个好梦。"],
+        breathTxt: "静心呼吸", breathHint: "注视光晕，随之起伏 15 秒"
+    },
+    jp: {
+        entrySub: "心の流れを感じて", entryBtn: "始める", back: "← 戻る",
+        m1: "感情リセット", m2: "静かな時間", m3: "深夜の休息", m4: "マイスペース",
+        d1: "5段階ガイド", d2: "呼吸調整", d3: "睡眠の儀式", d4: "心の記録",
+        quote: "世に誉めらるるも勧めを加えず、世に非らるるも沮みを加えず", author: "— 荘子『逍遥遊』",
+        sTitle: "今の気持ち", save: "保存", hello: "こんにちは",
+        moodQ: "今の気分は？", moods: ["ストレス", "疲れ", "虚しさ"],
+        next: "次へ", finish: "落ち着きました",
+        tips: {
+            stress: ["1. 目を閉じ、5秒間拳を握りしめ、一気に放します。","2. 目を開け、部屋の中で『青色』のものを3つ探します。","3. 手のひらの筋を、見知らぬ地図のように観察します。","4. ストレスが氷になり、掌で溶けていくのを想像します。","5. 深く息を吐き、溶けた水をすべて吹き飛ばします。"],
+            tired: ["1. 手をこすり合わせ、温かくなった掌を目に当てます。","2. 「お疲れ様、休んでもいいんだよ」と自分に伝えます。","3. 周囲の微かな音、時計の針や風の音に耳を澄ませます。","4. 柔らかい雲の上に横たわり、体が軽くなるのを感じます。","5. 疲れは休息への招待状です。喜んで受け入れましょう。"],
+            empty: ["1. 鼻の先に触れ、その感覚に集中します。","2. 好きな色を思い浮かべ、部屋全体をその色に塗ります。","3. 心の中に花がゆっくりと咲いていくのを想像します。","4. 虚しさは「余白」です。新しい物語の始まりです。","5. 理由がなくても、自分自身に微笑んでみてください。"]
+        },
+        night: ["頭が冴えていますか？一緒に空っぽにしましょう。","1. 目を閉じ、足の指先に意識を向け、少し動かします。","2. 思考を机の上の散らばった纸だと想像し、整えます。","3. その纸を束ねて引き出しに入れ、カチッと閉めます。","4. 呼吸に集中。吸う時は光を、吐く時は重力を.","5. 暗闇は宇宙の優しさです。おやすみなさい。"],
+        breathTxt: "瞑想呼吸", breathHint: "光を見つめ、15秒間身を任せて"
+    },
+    kr: {
+        entrySub: "내면의 흐름에 몸을 맡기세요", entryBtn: "시작하기", back: "← 홈으로",
+        m1: "감정 리셋", m2: "고요한 동행", m3: "심야의 안정", m4: "나의 공간",
+        d1: "5단계 상호작용", d2: "호흡 조절", d3: "수면 의식", d4: "기록하기",
+        quote: "세상이 칭찬해도 우쭐하지 않고, 세상이 비난해도 낙담하지 않는다", author: "— 장자 '소요유'",
+        sTitle: "지금의 생각", save: "저장", hello: "안녕하세요",
+        moodQ: "지금 어떤 기분인가요?", moods: ["스트레스", "피곤함", "허전함"],
+        next: "다음", finish: "편안해졌어요",
+        tips: {
+            stress: ["1. 눈을 감고 5초간 주먹을 꽉 쥐었다가 한 번에 폅니다.","2. 눈을 뜨고 방 안에서 '파란색' 물건 3개를 찾으세요.","3. 손바닥의 선을 낯선 지도처럼 자세히 관찰하세요.","4. 스트레스가 얼음이 되어 손바닥에서 녹는다고 상상하세요.","5. 깊게 숨을 내쉬며 녹아버린 물을 전부 날려보내세요."],
+            tired: ["1. 양손을 비벼 따뜻해진 손바닥을 눈 위에 올리세요.","2. '수고했어, 잠시 멈춰도 괜찮아'라고 말해주세요.","3. 주변의 아주 미세한 소리 하나에 집중해보세요.","4. 푹신한 구름 위에 누워 몸이 가벼워지는 걸 느끼세요.","5. 피곤함은 휴식의 초대장입니다. 기쁘게 받아들이세요."],
+            empty: ["1. 코끝을 만지며 그 촉각에 집중해보세요.","2. 좋아하는 색을 정해 방 전체를 그 색으로 칠해보세요.","3. 마음속에 꽃 한 송이가 천천히 피어난다고 상상하세요.","4. 공허함은 '여백'입니다. 새로운 시작을 위한 공간이죠.","5. 아무 이유 없어도 자신에게 살짝 미소 지어보세요."]
+        },
+        night: ["생각이 멈추지 않나요? 함께 비워봅시다.","1. 눈을 감고 발가락 끝에 집중해 살짝 움직여보세요.","2. 생각들을 책상 위 종이처럼 차곡차곡 정리한다고 상상하세요.","3. 정리된 종이들을 서랍에 넣고 '딸깍' 소리 나게 닫으세요.","4. 숨을 쉽니다. 들이마실 땐 빛을, 내뱉을 땐 중력을.","5. 어둠은 우주의 다정함입니다. 잘 자요, 좋은 꿈 꾸세요."],
+        breathTxt: "명상 호흡", breathHint: "빛을 보며 15초 동안 호흡하세요"
+    },
+    es: {
+        entrySub: "Deja que el flujo te guíe", entryBtn: "Entrar", back: "← Inicio",
+        m1: "Reset Emocional", m2: "Silencio", m3: "Calma Nocturna", m4: "Mi Espacio",
+        d1: "Guía de 5 pasos", d2: "Respiración", d3: "Ritual del Sueño", d4: "Notas",
+        quote: "Ni el elogio me anima, ni la crítica me detiene.", author: "— Zhuangzi, 'Vagar en Libertad'",
+        sTitle: "Pensamientos", save: "Guardar", hello: "Hola",
+        moodQ: "¿Cómo te sientes?", moods: ["Estresado", "Agotado", "Vacío"],
+        next: "Continuar", finish: "Me siento mejor",
+        tips: {
+            stress: ["1. Cierra los ojos, aprieta los puños 5s y suelta.","2. Abre los ojos. Busca 3 objetos 'Azules' en la habitación.","3. Mira las líneas de tu palma como un mapa misterioso.","4. Imagina el estrés como hielo derritiéndose en tu mano.","5. Exhala profundamente. Sopla el agua derretida."],
+            tired: ["1. Frota tus manos y colócalas sobre tus ojos.","2. Dite a ti mismo: 'Está bien detenerse un momento'.","3. Busca el sonido más suave que haya a tu alrededor ahora.","4. Imagina que flotas en una nube, perdiendo peso.","5. El cansancio es una invitación a descansar. Acéptalo."],
+            empty: ["1. Toca tu nariz. Siente la sensación.","2. Elige un color favorito y pinta la habitación en tu mente.","3. Imagina una flor abriéndose lentamente en tu cabeza.","4. El vacío es solo 'espacio en blanco' para algo nuevo.","5. Sonríe para ti mismo sin ninguna razón especial."]
+        },
+        night: ["¿Mente acelerada? Vamos a vaciarla juntos.","1. Cierra los ojos. Mueve los dedos de los pies ligeramente.","2. Imagina tus pensamientos como papeles en un escritorio.","3. Apílalos y guárdalos en un cajón. *Click*.","4. Respira. Luz al inhalar, gravedad al exhalar.","5. La oscuridad es el abrazo del universo. Buenas noches."],
+        breathTxt: "Respiración Zen", breathHint: "Sigue el pulso de la luz por 15s."
+    }
+};
+
+let lang = 'en';
+
+function applyLang() {
+    lang = document.getElementById('langPicker').value;
+    const t = dict[lang] || dict.en;
+    document.getElementById('t-entrySub').innerText = t.entrySub;
+    document.getElementById('t-entryBtn').innerText = t.entryBtn;
+    document.getElementById('t-m1').innerText = t.m1;
+    document.getElementById('t-m2').innerText = t.m2;
+    document.getElementById('t-m3').innerText = t.m3;
+    document.getElementById('t-m4').innerText = t.m4;
+    document.getElementById('t-d1').innerText = t.d1;
+    document.getElementById('t-d2').innerText = t.d2;
+    document.getElementById('t-d3').innerText = t.d3;
+    document.getElementById('t-d4').innerText = t.d4;
+    document.getElementById('t-quote').innerText = t.quote;
+    document.getElementById('t-author').innerText = t.author;
+    document.getElementById('t-sTitle').innerText = t.sTitle;
+    document.getElementById('t-save').innerText = t.save;
+    document.getElementById('t-hello').innerText = t.hello;
+    document.getElementById('t-back').innerText = t.back;
+    document.getElementById('t-back2').innerText = t.back;
+    if(document.getElementById('screen-flow').classList.contains('active')) goHome();
+}
+
+function switchScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    setTimeout(() => document.getElementById('screen-' + id).classList.add('active'), 100);
+}
+
+function saveName() {
+    const name = document.getElementById('nameInput').value;
+    if(name) { 
+        localStorage.setItem('mmf_user', name); 
+        document.getElementById('userName').innerText = name;
+        switchScreen('home'); 
+    }
+}
+
+function startFlow(type) {
+    const container = document.getElementById('flow-container');
+    const t = dict[lang] || dict.en;
+    switchScreen('flow');
+
+    if(type === 'mood') {
+        container.innerHTML = `<h2 style="margin-bottom:2rem; font-size:1.6rem;">${t.moodQ}</h2><div style="display:flex; flex-direction:column; gap:12px;">
+            <button class="main-btn" onclick="stepInteractive('stress')">${t.moods[0]}</button>
+            <button class="main-btn" onclick="stepInteractive('tired')">${t.moods[1]}</button>
+            <button class="main-btn" onclick="stepInteractive('empty')">${t.moods[2]}</button></div>`;
+    } else if(type === 'silent') {
+        container.innerHTML = `<h2 style="font-size:1.8rem;">${t.breathTxt}</h2><div class="breath-orb"></div><p style="color:var(--dim); font-size:1.1rem; line-height:1.5;">${t.breathHint}</p>`;
+        setTimeout(() => { 
+            container.innerHTML += `<button class="main-btn" onclick="finishFlow('Silent Flow')">${t.finish}</button>`; 
+        }, 15000);
+    } else if(type === 'night') {
+        let step = 0;
+        const runNight = () => {
+            if(step >= t.night.length) { finishFlow('Night Calm'); return; }
+            container.innerHTML = `<div class="flow-text">${t.night[step]}</div>
+                                   <button class="main-btn" onclick="nextNight()">${t.next}</button>`;
+        };
+        window.nextNight = () => { step++; runNight(); };
+        runNight();
+    }
+}
+
+function stepInteractive(m) {
+    const t = dict[lang] || dict.en;
+    const tips = t.tips[m];
+    let step = 0;
+    const container = document.getElementById('flow-container');
+    const show = () => {
+        if(step >= tips.length) { finishFlow('Mood Reset'); return; }
+        container.innerHTML = `<h2 style="color:var(--accent); font-size:1.6rem; opacity:0.8;">Phase ${step+1}/5</h2><div class="flow-text">${tips[step]}</div>
+                               <button class="main-btn" onclick="nextM()">${t.next}</button>`;
+    };
+    window.nextM = () => { step++; show(); };
+    show();
+}
+
+function finishFlow(source) { 
+    showSpace();
+    // 自动在输入框填入来源提示，方便用户直接点击“记录”
+    const t = dict[lang] || dict.en;
+    const placeholder = lang === 'zh' ? `完成了 ${source}...` : `Finished ${source}...`;
+    document.getElementById('noteInput').value = placeholder;
+    // 重写保存按钮，使其携带当前卡片来源
+    document.getElementById('t-save').onclick = () => saveNote(source);
+}
+
+function showSpace() { 
+    switchScreen('space'); 
+    loadNotes(); 
+    // 进入Space时，如果没有特定来源，默认为 My Space
+    const t = dict[lang] || dict.en;
+    document.getElementById('t-save').onclick = () => saveNote('My Space');
+}
+
+function goHome() { switchScreen('home'); }
+
+function saveNote(sourceName) {
+    const val = document.getElementById('noteInput').value;
+    if(!val) return;
+    
+    const now = new Date();
+    const dateStr = now.toLocaleDateString();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    
+    const notes = JSON.parse(localStorage.getItem('mmf_notes') || '[]');
+    notes.unshift({
+        text: val, 
+        date: dateStr,
+        time: timeStr,
+        source: sourceName
+    });
+    
+    localStorage.setItem('mmf_notes', JSON.stringify(notes));
+    document.getElementById('noteInput').value = '';
+    loadNotes();
+}
+
+function loadNotes() {
+    const notes = JSON.parse(localStorage.getItem('mmf_notes') || '[]');
+    document.getElementById('notesList').innerHTML = notes.map(n => `
+        <div class="note-item">
+            <div class="note-meta">
+                <span>${n.date} ${n.time}</span>
+                <span class="note-source">@ ${n.source}</span>
+            </div>
+            <div style="line-height:1.4;">${n.text}</div>
+        </div>
+    `).join('');
+}
+
+window.onload = () => {
+    applyLang();
+    const savedName = localStorage.getItem('mmf_user');
+    if(savedName) {
+        document.getElementById('userName').innerText = savedName;
+        switchScreen('home');
+    }
+};
+</script>
+</body>
+</html>
